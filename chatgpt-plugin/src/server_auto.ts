@@ -1,4 +1,5 @@
 import express from "express";
+import { registerMetaRoutes, registerMetaTools } from "./meta_inbox.js";
 import { randomUUID } from "node:crypto";
 import { createClient } from "redis";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -566,6 +567,8 @@ app.get("/", (_req, res) => res.json({
   privacy: "Only project names, video metadata and schedules are synchronized. Video files are never uploaded.",
 }));
 
+registerMetaRoutes(app, getRedis, deviceAuthorized);
+
 app.get("/health", async (_req, res) => {
   let storage = "unavailable";
   try {
@@ -677,6 +680,7 @@ app.post("/mcp", async (req, res) => {
       return;
     }
     const server = createServer();
+    registerMetaTools(server, getRedis);
     let transport: StreamableHTTPServerTransport;
     transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
