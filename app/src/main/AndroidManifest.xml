@@ -21,6 +21,7 @@
         android:theme="@style/Theme.CutVideo"
         android:usesCleartextTraffic="false">
 
+        <activity android:name=".MetaActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SettingsActivity" android:exported="false" />
 
         <activity android:name=".CutVideoImportActivity" android:exported="true" android:launchMode="singleTop">

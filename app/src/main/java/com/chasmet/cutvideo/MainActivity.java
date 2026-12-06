@@ -67,6 +67,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.importVideoCard.setOnClickListener(view -> openVideoPicker());
         binding.savedVideosCard.setOnClickListener(view -> startActivity(new Intent(this, SavedVideosActivity.class)));
         binding.chatgptAssistantCard.setOnClickListener(view -> startActivity(new Intent(this, ChatGptAssistantActivity.class)));
+        binding.metaCard.setOnClickListener(view -> startActivity(new Intent(this, MetaActivity.class)));
         binding.settingsCard.setOnClickListener(view -> startActivity(new Intent(this, SettingsActivity.class)));
     }
 
