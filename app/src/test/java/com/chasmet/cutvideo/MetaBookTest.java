@@ -52,6 +52,15 @@ public class MetaBookTest {
         assertNotEquals(b.folders.get(0).items().get(0).id(),b.folders.get(0).items().get(1).id());
         MetaBook.read(b.json());
     }
+    @Test public void remoteMayOnlyAddUnvalidatedDrafts() throws Exception {
+        MetaBook b=source();
+        assertEquals(1,MetaBook.readRemote(b.json()).folders.size());
+        var items=b.folders.get(0).items();
+        items.set(0,items.get(0).validation(true));
+        try { MetaBook.readRemote(b.json());fail("Validation distante interdite"); }catch(IllegalArgumentException expected){}
+        items.set(0,items.get(0).validation(false).shared("youtubeCHK",true,"2026-12-06T16:23:00.000Z"));
+        try { MetaBook.readRemote(b.json());fail("Coche distante interdite"); }catch(IllegalArgumentException expected){}
+    }
     @Test(expected=org.json.JSONException.class) public void rejectsUnknownFormat() throws Exception {
         MetaBook.read("{\"version\":2,\"projects\":[]}");
     }

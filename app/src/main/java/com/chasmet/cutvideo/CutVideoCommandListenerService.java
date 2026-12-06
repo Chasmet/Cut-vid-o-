@@ -36,6 +36,7 @@ public final class CutVideoCommandListenerService extends Service {
                 stopSelf();
                 return;
             }
+            MetaInbox.pollAsync(CutVideoCommandListenerService.this);
             SharedPreferences preferences = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE);
             String token = preferences.getString(DEVICE_TOKEN_KEY, "");
             if (token != null && !token.trim().isEmpty()) {
