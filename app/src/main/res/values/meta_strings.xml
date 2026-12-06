@@ -2,4 +2,5 @@
 <resources>
     <string name="meta_title">Méta</string>
     <string name="meta_home_subtitle">Dossiers, validations et suivi par compte</string>
+    <string name="meta_video_number">Vidéo %1$d</string>
 </resources>

@@ -195,12 +195,18 @@ public final class MetaActivity extends AppCompatActivity {
             action("Renommer le dossier",()->folderDialog(folder));
             if(!folder.items().isEmpty())action("Copier toutes les métas",()->copy(String.join("\n\n",folder.items().stream().map(MetaBook.Entry::text).collect(java.util.stream.Collectors.toList()))));
             spacer(content,8);
-            for(MetaBook.Entry item:folder.items())entryCard(folder,item);
+            for(int index=0;index<folder.items().size();index++)entryCard(folder,folder.items().get(index),index+1);
         }
         scroll.post(()->scroll.scrollTo(0,y));
     }
-    private void entryCard(MetaBook.Folder f,MetaBook.Entry e){
+    private void entryCard(MetaBook.Folder f,MetaBook.Entry e,int videoNumber){
         LinearLayout box=card();
+        // This position is a display-only locator. Entry IDs, stored metadata and copy text stay unchanged.
+        TextView number=text(getString(R.string.meta_video_number,videoNumber),19,true);
+        number.setTextColor(getColor(R.color.teal));
+        ViewCompat.setAccessibilityHeading(number,true);
+        box.addView(number);
+        spacer(box,3);
         String when=e.date().isEmpty()?"Sans date":displayDate.format(LocalDateTime.parse(e.date()))+" · Paris";
         box.addView(text(when+" · "+e.platform(),15,true));
         spacer(box,5);
