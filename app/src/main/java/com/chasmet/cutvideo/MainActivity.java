@@ -32,6 +32,7 @@ public final class MainActivity extends AppCompatActivity {
     private final Runnable remotePoll = new Runnable() {
         @Override
         public void run() {
+            MetaInbox.pollAsync(MainActivity.this);
             pullRemoteCommands();
             remotePollHandler.postDelayed(this, REMOTE_POLL_INTERVAL_MS);
         }

@@ -89,6 +89,16 @@ final class MetaBook {
         }
         return out;
     }
+    static MetaBook readRemote(String text) throws Exception {
+        MetaBook fine=read(text);
+        if(fine.folders.isEmpty()||fine.folders.size()>8)throw new IllegalArgumentException();
+        for(MetaBook.Folder folder:fine.folders){
+            if(folder.limit()!=100||folder.items().isEmpty()||folder.items().size()>50)throw new IllegalArgumentException();
+            for(MetaBook.Entry e:folder.items())if(e.validated()||e.shared().length()!=0||e.text().isEmpty()||MetaBook.count(e.text())>100)
+                throw new IllegalArgumentException();
+        }
+        return fine;
+    }
     String json() throws JSONException {
         JSONArray projects=new JSONArray();
         for(Folder f:folders){

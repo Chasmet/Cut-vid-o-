@@ -43,8 +43,12 @@ import java.util.concurrent.Executors;
 
 /** Native, offline workspace; nothing here schedules or publishes to a social account. */
 public final class MetaActivity extends AppCompatActivity {
-    private static final String STORE="cutvideo_meta_book";
-    private static final String KEY="book_v1";
+    private static final String KEY=MetaInbox.BOOK_KEY;
+    private String observed;
+    private final android.os.Handler inboxHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable inboxTick=new Runnable(){
+        @Override public void run(){MetaInbox.pollAsync(MetaActivity.this);inboxHandler.postDelayed(this,5000L);}
+    };
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<String[]> importer;
     private ActivityResultLauncher<String> exporter;
@@ -61,8 +65,8 @@ public final class MetaActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        prefs=getSharedPreferences(STORE,MODE_PRIVATE);
-        try { String cached=prefs.getString(KEY,null); book=cached==null?new MetaBook():MetaBook.read(cached); }
+        prefs=MetaInbox.book(this);
+        try { observed=prefs.getString(KEY,null); book=observed==null?new MetaBook():MetaBook.read(observed); }
         catch(Exception ex){book=new MetaBook();readable=false;}
         if(saved!=null)folderId=saved.getString("folder");
         importer=registerForActivityResult(new ActivityResultContracts.OpenDocument(),this::readImport);
@@ -95,6 +99,21 @@ public final class MetaActivity extends AppCompatActivity {
         });
         render(false);
     }
+    private final SharedPreferences.OnSharedPreferenceChangeListener receiver=(prefs,key)->{
+        if(!KEY.equals(key)||isFinishing()||isDestroyed())return;
+        String raw=prefs.getString(KEY,null);
+        if(java.util.Objects.equals(raw,observed))return;
+        try{
+            book=raw==null?new MetaBook():MetaBook.read(raw);observed=raw;
+            state.setText("Dossiers Méta reçus et enregistrés ✓");render(true);
+        }catch(Exception ignored){}
+    };
+    @Override protected void onResume(){
+        super.onResume();prefs.registerOnSharedPreferenceChangeListener(receiver);receiver.onSharedPreferenceChanged(prefs,KEY);inboxHandler.post(inboxTick);
+    }
+    @Override protected void onPause(){
+        inboxHandler.removeCallbacks(inboxTick);prefs.unregisterOnSharedPreferenceChangeListener(receiver);super.onPause();
+    }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("folder",folderId);}
     @Override protected void onDestroy(){io.shutdown();super.onDestroy();}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -123,8 +142,15 @@ public final class MetaActivity extends AppCompatActivity {
         try {
             String json=draft.json();
             MetaBook checked=MetaBook.read(json);
-            if(!prefs.edit().putString(KEY,json).commit())throw new IllegalStateException();
-            book=checked;state.setText("Sauvegardé sur ce téléphone ✓");return true;
+            synchronized(MetaInbox.BOOK_LOCK) {
+                if(!java.util.Objects.equals(observed,prefs.getString(KEY,null))){
+                    state.setText("Dossiers reçus en même temps. Réessaie pour ne rien écraser.");return false;
+                }
+                String previous=observed;observed=json;
+                if(!prefs.edit().putString(KEY,json).commit()){observed=previous;throw new IllegalStateException();}
+                book=checked;
+            }
+            state.setText("Sauvegardé sur ce téléphone ✓");return true;
         }catch(Exception ex){state.setText("Sauvegarde impossible. Tes données précédentes sont intactes.");return false;}
     }
     private MetaBook draft(){
@@ -138,6 +164,21 @@ public final class MetaActivity extends AppCompatActivity {
         if(folder==null){
             folderId=null;
             action("Nouveau dossier",()->folderDialog(null));
+            action("Recevoir de ChatGPT",()->MetaInbox.enable(this,(code,error)->{
+                if(isFinishing()||isDestroyed())return;
+                if(error!=null){state.setText(error);return;}
+                new AlertDialog.Builder(this).setTitle("Autoriser un lot Méta")
+                    .setMessage("Envoie ce code à ChatGPT dans ta conversation privée. Il autorise un seul lot pendant 10 minutes maximum, sans publication et sans modification des validations existantes.\n\n"+code)
+                    .setNegativeButton("Fermer",null).setPositiveButton("Copier le code",(d,w)->{
+                        ClipboardManager cb=getSystemService(ClipboardManager.class);
+                        if(cb!=null){
+                            ClipData clip=ClipData.newPlainText("Code temporaire Méta",code);
+                            android.os.PersistableBundle privacy=new android.os.PersistableBundle();
+                            privacy.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                            clip.getDescription().setExtras(privacy);cb.setPrimaryClip(clip);
+                        }
+                    }).show();
+            }));
             action("Importer un dossier JSON",()->importer.launch(new String[]{"application/json","text/plain","application/octet-stream"}));
             if(!book.folders.isEmpty())action("Tout exporter",()->exporter.launch("cut-video-meta.json"));
             spacer(content,10);
